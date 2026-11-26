@@ -58,7 +58,7 @@ interface Props {
 const { blog, prev, next } = Astro.props as Props
 const { Content, headings } = await render(blog)
 
-const { wordCount, readingTime } = countWordsAndTime(blog.body)
+const { wordCount, readingTime } = countWordsAndTime(blog.body ?? '')
 ---
 
 <Layout title={`${blog.data.title} | ${siteConfig.title}`}>

@@ -5,7 +5,7 @@
   window.PIXI = PIXI
 
   let container: HTMLCanvasElement
-  let app: PIXI.Application
+  let app: PIXI.Application | undefined
   let isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
   let isOpened = $state(!isMobile)
 
@@ -29,7 +29,7 @@
     })
 
     model.once('load', () => {
-      app.stage.addChild(model)
+      app?.stage.addChild(model)
 
       model.scale.set(0.15, 0.15)
       model.anchor.set(0, 0)
@@ -38,18 +38,18 @@
       model.expression()
     })
 
-    model.on('hit', (hitAreas) => {
+    model.on('hit', (hitAreas: string[]) => {
       if (hitAreas.includes('body')) {
         model.internalModel.motionManager.stopAllMotions()
         model.internalModel.motionManager.startRandomMotion('Motion')
       } else if (hitAreas.includes('head')) {
-        model.internalModel.motionManager.expressionManager.setRandomExpression()
+        model.internalModel.motionManager.expressionManager?.setRandomExpression()
       }
     })
   })
 
   onDestroy(() => {
-    app.destroy(true)
+    app?.destroy(true)
   })
 </script>
 

@@ -1,4 +1,4 @@
-export function countWordsAndTime(rawContent: string): {
+export function countWordsAndTime(rawContent: string = ''): {
   wordCount: number
   readingTime: number
 } {

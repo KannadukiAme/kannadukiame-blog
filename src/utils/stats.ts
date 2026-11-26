@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content'
-import { readdir, readFile } from 'fs/promises'
+import { readdir } from 'fs/promises'
 import { join } from 'path'
 
 export interface BlogStats {
@@ -46,7 +46,7 @@ export async function getBlogStats(): Promise<BlogStats> {
     // Calculate total words
     let totalWords = 0
     for (const post of posts) {
-      const content = post.body // body contains the raw markdown content
+      const content = post.body ?? '' // body contains the raw markdown content
       totalWords += countWords(content)
     }
 

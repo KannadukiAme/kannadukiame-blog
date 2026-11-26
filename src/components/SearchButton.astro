@@ -20,22 +20,26 @@ import Pagefind from 'astro-pagefind/components/Search.astro'
     class="relative mx-auto mt-[10vh] w-full max-w-3xl rounded-xl bg-white dark:bg-gray-900 shadow-lg px-6 py-4"
   >
     <Pagefind
-      id="search"
+      instance="search"
       className="pagefind-ui w-full"
-      uiOptions={{ showImages: true }}
+      searchboxOptions={{ 'show-images': true }}
     />
   </div>
 </div>
 
 <script>
   document.addEventListener('astro:page-load', () => {
+    const modal = document.getElementById('search-modal')
+    const openBtn = document.getElementById('search-open')
+    if (!modal) return
+
     function openModal() {
-      modal.classList.remove('hidden')
+      modal!.classList.remove('hidden')
       document.body.classList.add('overflow-hidden')
       requestAnimationFrame(() => {
-        const input = modal.querySelector(
-          '.pagefind-ui__search-input'
-        ) as HTMLInputElement
+        const input = modal!.querySelector<HTMLInputElement>(
+          '.pagefind-ui__search-input, input[type="search"], input[type="text"]'
+        )
         if (input) {
           input.focus()
           input.select()
@@ -44,12 +48,9 @@ import Pagefind from 'astro-pagefind/components/Search.astro'
     }
 
     function closeModal() {
-      modal.classList.add('hidden')
+      modal!.classList.add('hidden')
       document.body.classList.remove('overflow-hidden')
     }
-
-    const modal = document.getElementById('search-modal')
-    const openBtn = document.getElementById('search-open')
 
     openBtn?.addEventListener('click', openModal)
 
@@ -60,14 +61,17 @@ import Pagefind from 'astro-pagefind/components/Search.astro'
       }
     })
 
-    modal?.addEventListener('click', (e) => {
-      if (e.target.dataset.close !== undefined) {
+    modal.addEventListener('click', (e) => {
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.dataset.close !== undefined
+      ) {
         closeModal()
       }
     })
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modal?.classList.contains('hidden')) {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
         closeModal()
       }
     })

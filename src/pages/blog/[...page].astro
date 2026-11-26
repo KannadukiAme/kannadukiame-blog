@@ -43,8 +43,8 @@ const { page } = Astro.props
               heroImage={data.heroImage as ImageMetadata}
               tags={data.tags}
               slug={id}
-              wordCount={countWordsAndTime(body).wordCount}
-              readingTime={countWordsAndTime(body).readingTime}
+              wordCount={countWordsAndTime(body ?? '').wordCount}
+              readingTime={countWordsAndTime(body ?? '').readingTime}
             />
           ))
         }
