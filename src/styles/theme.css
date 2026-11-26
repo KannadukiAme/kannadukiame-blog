@@ -11,7 +11,8 @@
   --color-sora-900: #1b455f;
   --color-sora-950: #122d3f;
 
-  --font-display: var(--font-lxgw-wenkai), sans-serif;
+  --font-display:
+    var(--font-lxgw-wenkai), var(--font-cascadia-code), sans-serif;
   --font-display--font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   --font-display--font-variation-settings: 'opsz' 32;
 }
