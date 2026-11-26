@@ -8,7 +8,7 @@ import { getBlogStats } from '@utils/stats'
 const stats = await getBlogStats()
 ---
 
-<Layout title=`ABOUT | ${siteConfig.title}`>
+<Layout title={`ABOUT | ${siteConfig.title}`}>
   <div class="flex">
     <div class="mx-auto mt-16 mb-24">
       <div class="md:flex md:gap-x-8 max-w-3xl mb-8">
@@ -29,8 +29,8 @@ const stats = await getBlogStats()
             </p>
             <h2 class="text-xl">{siteConfig.introduction}</h2>
             <p class="text-xl italic text-gray-600 dark:text-gray-300">
-              <span class="icon-[ooui--quotes-ltr]"></span>
-              {siteConfig.description}
+              <span class="icon-[ooui--quotes-ltr]"></span>{' '}
+              {siteConfig.description}{' '}
               <span class="icon-[ooui--quotes-rtl]"></span>
             </p>
             <div class="flex gap-x-8">

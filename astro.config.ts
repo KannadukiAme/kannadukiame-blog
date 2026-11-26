@@ -1,4 +1,5 @@
 import { defineConfig, fontProviders } from 'astro/config'
+import { unified } from '@astrojs/markdown-remark'
 import svelte from '@astrojs/svelte'
 import tailwindcss from '@tailwindcss/vite'
 import remarkToc from 'remark-toc'
@@ -15,7 +16,9 @@ export default defineConfig({
     plugins: [tailwindcss()]
   },
   markdown: {
-    remarkPlugins: [[remarkToc, { heading: '目录', maxDepth: 3 }]]
+    processor: unified({
+      remarkPlugins: [[remarkToc, { heading: '目录', maxDepth: 3 }]]
+    })
   },
   fonts: [
     {

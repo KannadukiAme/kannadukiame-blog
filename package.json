@@ -9,10 +9,11 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/svelte": "^8.0.4",
+    "@astrojs/markdown-remark": "^7.3.10",
+    "@astrojs/svelte": "^9.1.6",
     "@tailwindcss/vite": "^4.2.2",
-    "astro": "^6.1.1",
-    "astro-loading-indicator": "^0.8.0",
+    "astro": "^7.4.13",
+    "astro-loading-indicator": "^0.9.0",
     "csv-parse": "^5.6.0",
     "date-fns": "^4.1.0",
     "pixi-live2d-display": "^0.4.0",
@@ -25,7 +26,7 @@
     "@iconify/json": "^2.2.456",
     "@iconify/tailwind4": "^1.2.3",
     "@tailwindcss/typography": "^0.5.19",
-    "astro-pagefind": "^1.8.6",
+    "astro-pagefind": "^2.0.1",
     "remark-toc": "^9.0.0"
   }
 }
