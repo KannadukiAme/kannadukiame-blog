@@ -21,6 +21,11 @@ const { pathname } = Astro.url
       <slot />
     </main>
     <Footer />
-    <Live2D client:only="svelte" transition:persist />
+    <Live2D
+      client:idle
+      transition:persist="live2d"
+      transition:name="live2d"
+      transition:animate="none"
+    />
   </body>
 </html>

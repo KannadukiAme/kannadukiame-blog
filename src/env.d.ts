@@ -1,3 +1,1 @@
-interface Window {
-  PIXI?: typeof import('pixi.js')
-}
+/// <reference types="astro/client" />
