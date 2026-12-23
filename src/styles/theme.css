@@ -27,7 +27,7 @@
   --color-accent-line: var(--accent-line);
 
   --font-display:
-    var(--font-lxgw-wenkai), 'Hiragino Mincho ProN', 'Songti SC', sans-serif;
+    'LXGW WenKai', 'PingFang SC', 'Hiragino Sans', sans-serif;
   --font-mono: var(--font-cascadia-code), ui-monospace, SFMono-Regular, monospace;
   --font-display--font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
