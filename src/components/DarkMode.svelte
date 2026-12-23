@@ -1,25 +1,40 @@
 <script lang="ts">
-  import { writable } from 'svelte/store'
-  let isDarkMode = writable<boolean | null>(null)
+  import { onMount } from 'svelte'
 
-  $effect(() => {
-    $isDarkMode = localStorage.getItem('darkMode') === 'true'
-  })
+  let isDarkMode = $state(false)
 
-  $effect(() => {
-    localStorage.setItem('darkMode', String($isDarkMode))
-    document.documentElement.dataset.mode = $isDarkMode ? 'dark' : 'light'
+  function toggleDarkMode() {
+    isDarkMode = !isDarkMode
+    try {
+      localStorage.setItem('darkMode', String(isDarkMode))
+    } catch {
+      // Ignore storage errors
+    }
+    document.documentElement.dataset.mode = isDarkMode ? 'dark' : 'light'
+  }
+
+  onMount(() => {
+    let saved = false
+    try {
+      saved = localStorage.getItem('darkMode') === 'true'
+    } catch {
+      saved = false
+    }
+    isDarkMode = saved
+    document.documentElement.dataset.mode = saved ? 'dark' : 'light'
   })
 </script>
 
 <button
-  onclick={() => ($isDarkMode = !$isDarkMode)}
-  aria-label="Toggle dark mode"
-  class="cursor-pointer"
+  type="button"
+  onclick={toggleDarkMode}
+  aria-label={isDarkMode ? '切换为秋雨浅色模式' : '切换为夜雨深色模式'}
+  title={isDarkMode ? '夜雨模式（点击切换浅色）' : '和纸浅色（点击切换夜雨）'}
+  class="w-8 h-8 rounded border border-transparent hover:border-line hover:bg-subtle text-ink-soft hover:text-accent cursor-pointer flex items-center justify-center transition-colors"
 >
   <span
-    class="w-5 h-5 align-sub"
-    class:icon-[ph--moon-bold]={$isDarkMode}
-    class:icon-[ph--sun-bold]={!$isDarkMode}
+    class="w-4 h-4"
+    class:icon-[ph--moon-bold]={isDarkMode}
+    class:icon-[ph--sun-bold]={!isDarkMode}
   ></span>
 </button>

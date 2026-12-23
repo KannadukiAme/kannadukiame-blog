@@ -4,21 +4,40 @@ import Pagefind from 'astro-pagefind/components/Search.astro'
 
 <button
   id="search-open"
-  aria-label="search"
-  class="px-4 py-2 text-gray-500 dark:bg-gray-900 cursor-pointer bg-gray-100 hover:ring hover:ring-sora-500 rounded-md"
+  type="button"
+  aria-label="搜索文章"
+  class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 text-sm text-ink-muted bg-surface border border-line hover:border-accent hover:text-ink rounded cursor-pointer transition-colors"
 >
-  <span class="w-5 h-5 align-sub icon-[material-symbols--search]"></span>{' '}
-  <span>Search</span>
+  <span class="w-4 h-4 icon-[material-symbols--search]"></span>
+  <span class="hidden sm:inline">搜索</span>
+  <kbd
+    class="hidden md:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded-sm bg-subtle text-ink-muted border border-line"
+  >
+    ⌘K
+  </kbd>
 </button>
 
 <div
   id="search-modal"
-  class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-md"
+  class="fixed inset-0 z-50 hidden bg-black/45"
 >
   <div class="absolute inset-0" data-close></div>
   <div
-    class="relative mx-auto mt-[10vh] w-full max-w-3xl rounded-xl bg-white dark:bg-gray-900 shadow-lg px-6 py-4"
+    class="relative mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-2xl rounded border border-line bg-surface px-5 py-4"
   >
+    <div class="flex items-center justify-between pb-3 mb-3 border-b border-line">
+      <span class="text-xs tracking-[0.14em] text-ink-muted font-bold">
+        站内检索 · 寻觅故事
+      </span>
+      <button
+        type="button"
+        data-close
+        aria-label="关闭搜索"
+        class="text-xs font-mono px-1.5 py-0.5 rounded-sm border border-line text-ink-muted hover:text-accent hover:border-accent cursor-pointer transition-colors"
+      >
+        ESC
+      </button>
+    </div>
     <Pagefind
       instance="search"
       className="pagefind-ui w-full"
@@ -28,6 +47,8 @@ import Pagefind from 'astro-pagefind/components/Search.astro'
 </div>
 
 <script>
+  let keydownBound = false
+
   document.addEventListener('astro:page-load', () => {
     const modal = document.getElementById('search-modal')
     const openBtn = document.getElementById('search-open')
@@ -54,84 +75,79 @@ import Pagefind from 'astro-pagefind/components/Search.astro'
 
     openBtn?.addEventListener('click', openModal)
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
-        openModal()
-      }
-    })
-
     modal.addEventListener('click', (e) => {
       if (
         e.target instanceof HTMLElement &&
-        e.target.dataset.close !== undefined
+        e.target.closest('[data-close]')
       ) {
         closeModal()
       }
     })
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-        closeModal()
-      }
-    })
+    if (!keydownBound) {
+      keydownBound = true
+      document.addEventListener('keydown', (e) => {
+        const currentModal = document.getElementById('search-modal')
+        if (!currentModal) return
+        if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault()
+          currentModal.classList.remove('hidden')
+          document.body.classList.add('overflow-hidden')
+          requestAnimationFrame(() => {
+            const input = currentModal.querySelector<HTMLInputElement>(
+              '.pagefind-ui__search-input, input[type="search"], input[type="text"]'
+            )
+            if (input) {
+              input.focus()
+              input.select()
+            }
+          })
+        } else if (
+          e.key === 'Escape' &&
+          !currentModal.classList.contains('hidden')
+        ) {
+          currentModal.classList.add('hidden')
+          document.body.classList.remove('overflow-hidden')
+        }
+      })
+    }
   })
 </script>
 
 <style is:global>
-  nav {
-    display: grid;
-    place-items: center;
-  }
-
-  [data-mode='dark'] .pagefind-ui {
-    --pagefind-ui-background: var(--color-gray-900);
-    --pagefind-ui-text: white;
-    --pagefind-ui-border: #4a5568;
-    --pagefind-ui-primary: #63b3ed;
+  :root {
+    --pf-text: var(--ink-primary);
+    --pf-text-secondary: var(--ink-secondary);
+    --pf-text-muted: var(--ink-muted);
+    --pf-background: var(--bg-surface);
+    --pf-border: var(--border-hairline);
+    --pf-border-focus: var(--accent-main);
+    --pf-skeleton: var(--bg-subtle);
+    --pf-skeleton-shine: var(--bg-page);
+    --pf-hover: var(--bg-subtle);
+    --pf-mark: var(--accent-main);
+    --pf-outline-focus: var(--accent-main);
+    --pf-searchbox-max-width: 100%;
+    --pf-searchbox-dropdown-max-height: 55vh;
   }
 
   .pagefind-ui {
-    --pagefind-ui-scale: 0.75;
-    --pagefind-ui-primary: navy;
-    --pagefind-ui-text: black;
-    --pagefind-ui-border: slategrey;
+    --pagefind-ui-scale: 0.85;
+    --pagefind-ui-primary: var(--accent-main);
+    --pagefind-ui-text: var(--ink-primary);
+    --pagefind-ui-background: var(--bg-surface);
+    --pagefind-ui-border: var(--border-hairline);
+    --pagefind-ui-tag: var(--bg-subtle);
     --pagefind-ui-border-width: 1px;
     --pagefind-ui-border-radius: 0.25rem;
-    --pagefind-ui-font: sans-serif;
+    --pagefind-ui-font: var(--font-display);
   }
 
-  .pagefind-ui .pagefind-ui__form {
-    :focus {
-      outline: none;
-      border: 1px solid var(--color-sora-500);
-    }
-  }
-
-  .pagefind-ui .pagefind-ui__drawer:not(.pagefind-ui__hidden) {
-    position: absolute;
-    left: 0;
-    right: 0;
-    margin-top: 0px;
-    z-index: 9999;
-    padding: 0 2em 1em;
-    overflow-y: auto;
-    box-shadow:
-      0 10px 10px -5px rgba(0, 0, 0, 0.2),
-      0 2px 2px 0 rgba(0, 0, 0, 0.1);
-    border-bottom-right-radius: var(--pagefind-ui-border-radius);
-    border-bottom-left-radius: var(--pagefind-ui-border-radius);
-    background-color: var(--pagefind-ui-background);
-    max-height: 60vh; /* 关键：限制高度 */
-    overflow-y: auto; /* 关键：允许纵向滚动 */
-    overscroll-behavior: contain; /* 防止滚动穿透 */
-  }
-
-  .pagefind-ui .pagefind-ui__result-link {
-    color: var(--pagefind-ui-primary);
-  }
-
-  .pagefind-ui .pagefind-ui__result-excerpt {
-    color: var(--pagefind-ui-text);
+  .pagefind-ui mark,
+  pagefind-searchbox mark {
+    background-color: var(--accent-soft);
+    color: var(--accent-main);
+    padding: 0 2px;
+    border-radius: 2px;
   }
 </style>

@@ -22,18 +22,18 @@ export default defineConfig({
   },
   fonts: [
     {
-      provider: fontProviders.fontsource(),
-      name: 'LXGW WenKai',
+      provider: fontProviders.google(),
+      name: 'LXGW WenKai TC',
       cssVariable: '--font-lxgw-wenkai',
       styles: ['normal'],
-      weights: ['700']
+      weights: ['400', '700']
     },
     {
       provider: fontProviders.fontsource(),
       name: 'Cascadia Code',
       cssVariable: '--font-cascadia-code',
       styles: ['normal'],
-      weights: ['700'],
+      weights: ['400', '700'],
       unicodeRange: [
         'U+0000-00FF',
         'U+0131',

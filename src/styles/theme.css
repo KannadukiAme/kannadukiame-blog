@@ -1,53 +1,69 @@
 @theme inline {
-  --color-sora-50: #f2f9fd;
-  --color-sora-100: #e4f1fa;
-  --color-sora-200: #c4e2f3;
-  --color-sora-300: #90cbe9;
-  --color-sora-400: #58b2dc;
-  --color-sora-500: #2f97c8;
-  --color-sora-600: #1f79aa;
-  --color-sora-700: #1b6189;
-  --color-sora-800: #1a5272;
-  --color-sora-900: #1b455f;
-  --color-sora-950: #122d3f;
+  /* 和风秋雨红叶纯色色阶 (Akane / Maple Crimson) */
+  --color-akane-50: #fbf3f1;
+  --color-akane-100: #f5e8e5;
+  --color-akane-200: #e8cbc5;
+  --color-akane-300: #d9a49a;
+  --color-akane-400: #d96250;
+  --color-akane-500: #c84b38;
+  --color-akane-600: #b83b2a;
+  --color-akane-700: #962d1f;
+  --color-akane-800: #7a261b;
+  --color-akane-900: #5c1e16;
+  --color-akane-950: #2c1e1d;
+
+  /* 语义色令牌，映射到亮/暗双模式纯色变量 */
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-ink: var(--ink-primary);
+  --color-ink-soft: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--border-hairline);
+  --color-line-strong: var(--border-strong);
+  --color-accent: var(--accent-main);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
 
   --font-display:
-    var(--font-lxgw-wenkai), var(--font-cascadia-code), sans-serif;
+    var(--font-lxgw-wenkai), 'Hiragino Mincho ProN', 'Songti SC', sans-serif;
+  --font-mono: var(--font-cascadia-code), ui-monospace, SFMono-Regular, monospace;
   --font-display--font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-  --font-display--font-variation-settings: 'opsz' 32;
 }
 
-@utility prose-sora {
-  /* --tw-prose-body: var(--color-sora-800); */
-  /* --tw-prose-headings: var(--color-sora-900); */
-  --tw-prose-lead: var(--color-sora-700);
-  --tw-prose-links: var(--color-sora-900);
-  /* --tw-prose-bold: var(--color-sora-900); */
-  --tw-prose-counters: var(--color-sora-600);
-  --tw-prose-bullets: var(--color-sora-400);
-  --tw-prose-hr: var(--color-sora-300);
-  /* --tw-prose-quotes: var(--color-sora-900); */
-  --tw-prose-quote-borders: var(--color-sora-300);
-  --tw-prose-captions: var(--color-sora-700);
-  --tw-prose-code: var(--color-sora-900);
-  --tw-prose-pre-code: var(--color-sora-100);
-  --tw-prose-pre-bg: var(--color-sora-900);
-  --tw-prose-th-borders: var(--color-sora-300);
-  --tw-prose-td-borders: var(--color-sora-200);
-  /* --tw-prose-invert-body: var(--color-sora-200); */
-  /* --tw-prose-invert-headings: var(--color-white); */
-  --tw-prose-invert-lead: var(--color-sora-300);
-  --tw-prose-invert-links: var(--color-white);
-  /* --tw-prose-invert-bold: var(--color-white); */
-  --tw-prose-invert-counters: var(--color-sora-400);
-  --tw-prose-invert-bullets: var(--color-sora-600);
-  --tw-prose-invert-hr: var(--color-sora-700);
-  /* --tw-prose-invert-quotes: var(--color-sora-100); */
-  --tw-prose-invert-quote-borders: var(--color-sora-700);
-  --tw-prose-invert-captions: var(--color-sora-400);
-  --tw-prose-invert-code: var(--color-white);
-  --tw-prose-invert-pre-code: var(--color-sora-300);
-  --tw-prose-invert-pre-bg: rgb(0 0 0 / 50%);
-  --tw-prose-invert-th-borders: var(--color-sora-600);
-  --tw-prose-invert-td-borders: var(--color-sora-700);
+@utility prose-akane {
+  --tw-prose-body: var(--ink-primary);
+  --tw-prose-headings: var(--ink-primary);
+  --tw-prose-lead: var(--ink-secondary);
+  --tw-prose-links: var(--accent-main);
+  --tw-prose-bold: var(--ink-primary);
+  --tw-prose-counters: var(--accent-main);
+  --tw-prose-bullets: var(--accent-main);
+  --tw-prose-hr: var(--border-hairline);
+  --tw-prose-quotes: var(--ink-secondary);
+  --tw-prose-quote-borders: var(--accent-main);
+  --tw-prose-captions: var(--ink-muted);
+  --tw-prose-code: var(--accent-hover);
+  --tw-prose-pre-code: #eae4da;
+  --tw-prose-pre-bg: #1d2127;
+  --tw-prose-th-borders: var(--border-strong);
+  --tw-prose-td-borders: var(--border-hairline);
+
+  --tw-prose-invert-body: var(--ink-primary);
+  --tw-prose-invert-headings: var(--ink-primary);
+  --tw-prose-invert-lead: var(--ink-secondary);
+  --tw-prose-invert-links: var(--accent-main);
+  --tw-prose-invert-bold: var(--ink-primary);
+  --tw-prose-invert-counters: var(--accent-main);
+  --tw-prose-invert-bullets: var(--accent-main);
+  --tw-prose-invert-hr: var(--border-hairline);
+  --tw-prose-invert-quotes: var(--ink-secondary);
+  --tw-prose-invert-quote-borders: var(--accent-main);
+  --tw-prose-invert-captions: var(--ink-muted);
+  --tw-prose-invert-code: var(--accent-hover);
+  --tw-prose-invert-pre-code: #eae4da;
+  --tw-prose-invert-pre-bg: #13161a;
+  --tw-prose-invert-th-borders: var(--border-strong);
+  --tw-prose-invert-td-borders: var(--border-hairline);
 }

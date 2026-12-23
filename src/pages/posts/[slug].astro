@@ -7,6 +7,7 @@ import { countWordsAndTime } from '@utils/api'
 import BackToTop from '@components/BackToTop.astro'
 import PrevButton from '@components/PrevButton.astro'
 import NextButton from '@components/NextButton.astro'
+import TableOfContents from '@components/TableOfContents.svelte'
 import { format } from 'date-fns'
 
 export async function getStaticPaths() {
@@ -17,8 +18,8 @@ export async function getStaticPaths() {
   })
 
   return blogEntriesSortByDate.map((blog, i) => {
-    let prevIndex = i - 1
-    let nextIndex = i + 1
+    const prevIndex = i - 1
+    const nextIndex = i + 1
 
     return {
       params: { slug: blog.id },
@@ -59,63 +60,110 @@ const { blog, prev, next } = Astro.props as Props
 const { Content, headings } = await render(blog)
 
 const { wordCount, readingTime } = countWordsAndTime(blog.body ?? '')
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3)
+const hasToc = tocHeadings.length > 0
+const formattedDate = format(blog.data.pubDate, 'yyyy.MM.dd')
 ---
 
 <Layout title={`${blog.data.title} | ${siteConfig.title}`}>
-  <div class="flex font-display">
-    <div class="max-w-(--breakpoint-lg) mx-auto mb-20 md:flex gap-10">
-      <div class="bg-white dark:bg-gray-800">
-        <Image
-          src={blog.data.heroImage as ImageMetadata}
-          alt={blog.data.title}
-          height={900}
-          width={1600}
-          data-pagefind-meta="image[src], image_alt[alt]"
-        />
-        <div class="p-8 sm:p-12">
+  <div
+    class:list={[
+      'mx-auto px-4 sm:px-6 pt-8 pb-24',
+      hasToc ? 'max-w-5xl' : 'max-w-3xl'
+    ]}
+  >
+    <div
+      class:list={[
+        hasToc && 'xl:grid xl:grid-cols-[minmax(0,1fr)_14.5rem] xl:items-start xl:gap-8'
+      ]}
+    >
+      <div
+        class="bg-surface border border-line rounded-sm overflow-hidden min-w-0"
+        data-pagefind-body
+      >
+        <div class="aspect-16/9 overflow-hidden bg-subtle border-b border-line">
+          <Image
+            src={blog.data.heroImage as ImageMetadata}
+            alt={blog.data.title}
+            height={900}
+            width={1600}
+            class="w-full h-full object-cover"
+            data-pagefind-meta="image[src], image_alt[alt]"
+          />
+        </div>
+
+        <div class="p-6 sm:p-10 md:p-12">
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted"
+            data-pagefind-ignore
+          >
+            <a
+              href="/blog/"
+              class="inline-flex items-center gap-1 hover:text-accent transition-colors"
+            >
+              <span aria-hidden="true">←</span>
+              <span>返回文章列表</span>
+            </a>
+
+            <div class="flex items-center gap-3 font-mono">
+              <time datetime={format(blog.data.pubDate, 'yyyy-MM-dd')}>
+                {formattedDate}
+              </time>
+              <span aria-hidden="true">·</span>
+              <span>{wordCount} 字</span>
+              <span aria-hidden="true">·</span>
+              <span>约 {readingTime} 分钟</span>
+            </div>
+          </div>
+
           <h1
-            class="text-gray-900 dark:text-gray-50 text-3xl lg:text-5xl font-bold"
+            class="mt-5 text-2xl sm:text-4xl font-bold leading-snug tracking-wide text-ink"
           >
             {blog.data.title}
           </h1>
-          <div class="mt-4 sm:flex gap-x-4 text-sm lg:text-base">
-            <span class="text-gray-300 dark:text-gray-500">
-              {format(blog.data.pubDate, 'yyyy-MM-dd')}
-            </span>
-            <div
-              class="border-l border-gray-300 dark:border-gray-500 hidden sm:block"
-            >
-            </div>
-            <div class="mt-2 sm:mt-0">
-              {
-                blog.data.tags.map((tag) => (
-                  <a class="text-sora-400 px-2" href={`/tags/${tag}`}>
-                    #{tag}
-                  </a>
-                ))
-              }
-            </div>
-          </div>
+
           <div
-            class="mt-4 flex gap-x-4 text-sm text-gray-300 dark:text-gray-500 italic"
+            class="mt-4 flex flex-wrap items-center gap-2 text-xs"
+            data-pagefind-ignore
           >
-            <span>{wordCount} 字数</span>
-            <span>约 {readingTime} 分钟</span>
+            {
+              blog.data.tags.map((tag) => (
+                <a
+                  class="px-2.5 py-0.5 rounded-sm bg-accent-soft text-accent border border-accent-line hover:bg-accent hover:text-white hover:border-accent transition-colors"
+                  href={`/tags/${tag}`}
+                >
+                  #{tag}
+                </a>
+              ))
+            }
           </div>
+
+          <div class="mt-7 rain-divider" aria-hidden="true"></div>
+
           <article
-            class="mt-8 prose prose-sora lg:prose-xl dark:prose-invert max-w-none prose-a:hover:text-sora-600 prose-a:no-underline"
+            class="mt-8 prose prose-akane prose-base sm:prose-lg max-w-none"
           >
             <Content />
           </article>
         </div>
-        <div class="border-t border-gray-300 dark:border-gray-600 p-8 sm:p-12">
-          <div class="flex justify-between text-base lg:text-xl">
+
+        <div class="border-t border-line p-6 sm:p-10" data-pagefind-ignore>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <PrevButton text={prev && prev.title} slug={prev && prev.slug} />
             <NextButton text={next && next.title} slug={next && next.slug} />
           </div>
         </div>
       </div>
+
+      {
+        hasToc && (
+          <aside class="hidden xl:block sticky top-24" data-pagefind-ignore>
+            <TableOfContents client:idle headings={tocHeadings} />
+          </aside>
+        )
+      }
     </div>
+
     <BackToTop />
   </div>
 </Layout>

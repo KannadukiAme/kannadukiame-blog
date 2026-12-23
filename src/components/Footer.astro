@@ -3,19 +3,42 @@ import siteConfig from '@utils/config'
 ---
 
 <footer
-  class="bg-gray-100 dark:bg-gray-800 flex flex-col items-center py-20 text-sm md:text-base text-gray-500 dark:text-gray-300"
+  class="relative z-10 mt-auto border-t border-line bg-surface text-ink-muted"
+  data-pagefind-ignore
 >
-  <div>
-    Powered by
-    <a
-      class="text-sora-500 hover:text-sora-600 ml-1"
-      target="_blank"
-      href="https://astro.build/"
-      aria-label="Astro Build"
-    >
-      <span class="w-5 h-5 icon-[devicon-plain--astro] align-sub"></span>{' '}
-      <span>Astro</span>
-    </a>
+  <div
+    class="max-w-5xl mx-auto px-4 sm:px-6 py-10 flex flex-col items-center gap-3 text-center"
+  >
+    <div class="flex items-center gap-3 text-xs tracking-[0.18em] text-ink-muted">
+      <span class="w-8 border-t border-line" aria-hidden="true"></span>
+      <svg
+        class="w-3.5 h-3.5 text-accent"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          d="M12 2.2l1.6 4.6 3.5-1.5-1.1 3.7 4.2.5-3.1 2.8 1.5 2.4-4.2-.6-.6 3.2-1.8-.3v4.8h-1.2V17l-1.8.3-.6-3.2-4.2.6 1.5-2.4L2.6 9.5l4.2-.5-1.1-3.7 3.5 1.5L10.8 2.2h1.2z"
+        />
+      </svg>
+      <span>神無月の細雨、静かに物語を読む</span>
+      <span class="w-8 border-t border-line" aria-hidden="true"></span>
+    </div>
+
+    <div class="text-xs sm:text-sm">
+      Powered by
+      <a
+        class="text-accent hover:text-accent-hover ml-1 inline-flex items-center gap-1 transition-colors"
+        target="_blank"
+        rel="noopener noreferrer"
+        href="https://astro.build/"
+        aria-label="Astro Build"
+      >
+        <span class="w-3.5 h-3.5 icon-[devicon-plain--astro]"></span>
+        <span>Astro</span>
+      </a>
+    </div>
+
+    <p class="text-xs sm:text-sm">{siteConfig.footer.copyright}</p>
   </div>
-  <p>{siteConfig.footer.copyright}</p>
 </footer>

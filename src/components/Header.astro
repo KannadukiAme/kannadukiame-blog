@@ -1,6 +1,7 @@
 ---
 import siteConfig from '@utils/config'
 import DarkMode from './DarkMode.svelte'
+import RainToggle from './RainToggle.svelte'
 import SearchButton from './SearchButton.astro'
 
 type Props = {
@@ -22,21 +23,42 @@ const isActiveLink = (href: string, currentPath: string) => {
 }
 ---
 
-<header
-  class="flex p-4 bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-black sticky top-0 z-10"
->
-  <div class="flex-1 flex space-x-6 items-center">
-    <slot />
-    <div class="text-gray-900 dark:text-gray-50 text-3xl hidden sm:block">
-      {siteConfig.heading}
+<header class="sticky top-0 z-30 bg-page border-b border-line" data-pagefind-ignore>
+  <div
+    class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4"
+  >
+    <div class="flex items-center gap-3 min-w-0">
+      <slot />
+      <a
+        href="/blog/"
+        class="group inline-flex items-center gap-2.5 text-ink hover:text-accent transition-colors"
+        aria-label={siteConfig.heading}
+      >
+        <!-- 朱印风极简红叶印记 -->
+        <span
+          class="w-7 h-7 rounded-sm border border-accent-line bg-accent-soft text-accent flex items-center justify-center shrink-0 transition-colors group-hover:border-accent"
+          aria-hidden="true"
+        >
+          <svg
+            class="w-4 h-4"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <path
+              d="M12 2.2l1.6 4.6 3.5-1.5-1.1 3.7 4.2.5-3.1 2.8 1.5 2.4-4.2-.6-.6 3.2-1.8-.3v4.8h-1.2V17l-1.8.3-.6-3.2-4.2.6 1.5-2.4L2.6 9.5l4.2-.5-1.1-3.7 3.5 1.5L10.8 2.2h1.2z"
+            />
+          </svg>
+        </span>
+        <span class="text-xl sm:text-2xl font-bold tracking-[0.14em] truncate">
+          {siteConfig.heading}
+        </span>
+      </a>
     </div>
-  </div>
-  <div class="flex px-2 py-2 space-x-6 items-center">
-    <div>
+
+    <div class="flex items-center gap-3 sm:gap-5">
       <SearchButton />
-    </div>
-    <div class="flex space-x-6 text-gray-300">
-      <div class="flex space-x-6 text-gray-300">
+
+      <nav class="flex items-center gap-4 sm:gap-6" aria-label="主导航">
         {
           siteConfig.nav.map((item) => {
             const isActive = isActiveLink(item.href, pathname)
@@ -44,19 +66,30 @@ const isActiveLink = (href: string, currentPath: string) => {
             return (
               <a
                 href={item.href}
-                class={`font-bold hover:text-sora-600 ${
-                  isActive ? 'text-sora-700' : ''
-                }`}
+                class:list={[
+                  'relative py-1 text-sm tracking-[0.12em] font-bold transition-colors',
+                  isActive
+                    ? 'text-accent'
+                    : 'text-ink-soft hover:text-accent'
+                ]}
               >
                 {item.name}
+                {isActive && (
+                  <span
+                    class="absolute left-0 right-0 -bottom-0.5 h-0.5 bg-accent"
+                    aria-hidden="true"
+                  />
+                )}
               </a>
             )
           })
         }
-      </div>
+      </nav>
+
       <div
-        class="flex gap-x-6 text-gray-900 dark:text-gray-50 before:border-l before:border-gray-200"
+        class="flex items-center gap-1.5 pl-3 sm:pl-4 border-l border-line"
       >
+        <RainToggle client:only="svelte" />
         <DarkMode client:only="svelte" />
       </div>
     </div>

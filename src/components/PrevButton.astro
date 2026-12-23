@@ -8,14 +8,19 @@ const { text, slug } = Astro.props
 ---
 
 {
-  text || slug ? (
+  text && slug ? (
     <a
-      class="text-base text-gray-500 hover:text-sora-600 inline-block px-6 py-3 rounded border border-gray-300 dark:border-gray-600 hover:border-sora-600"
+      class="group flex flex-col gap-1 px-4 py-3.5 rounded-sm bg-page border border-line hover:border-accent transition-colors"
       href={`/posts/${slug}`}
     >
-      <span>{`上一篇`}</span>
+      <span class="text-xs tracking-wider text-ink-muted group-hover:text-accent transition-colors">
+        ← 上一篇
+      </span>
+      <span class="text-sm font-bold text-ink group-hover:text-accent transition-colors line-clamp-1">
+        {text}
+      </span>
     </a>
   ) : (
-    <span></span>
+    <div class="hidden sm:block" />
   )
 }
