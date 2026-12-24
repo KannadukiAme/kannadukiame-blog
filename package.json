@@ -9,7 +9,6 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.3.10",
     "@astrojs/svelte": "^9.1.6",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
@@ -24,7 +23,6 @@
     "@iconify/json": "^2.2.566",
     "@iconify/tailwind4": "^1.2.3",
     "@tailwindcss/typography": "^0.5.20",
-    "astro-pagefind": "^2.0.1",
-    "remark-toc": "^9.0.0"
+    "astro-pagefind": "^2.0.1"
   }
 }

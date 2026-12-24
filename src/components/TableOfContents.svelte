@@ -1,15 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-
-  interface HeadingItem {
-    depth: number
-    slug: string
-    text: string
-  }
+  import {
+    filterTocHeadings,
+    observeActiveHeading,
+    type HeadingItem
+  } from '@utils/toc-spy'
 
   let { headings = [] }: { headings: HeadingItem[] } = $props()
 
-  let items = $derived(headings.filter((h) => h.depth >= 2 && h.depth <= 3))
+  let items = $derived(filterTocHeadings(headings))
   let minDepth = $derived(
     items.length > 0 ? Math.min(...items.map((h) => h.depth)) : 2
   )
@@ -18,53 +17,12 @@
   onMount(() => {
     if (items.length === 0) return
     activeSlug = items[0].slug
-
-    const elements = items
-      .map((item) => document.getElementById(item.slug))
-      .filter((el): el is HTMLElement => Boolean(el))
-
-    if (elements.length === 0) return
-
-    let ticking = false
-
-    const updateActive = () => {
-      ticking = false
-      const atBottom =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 24
-
-      if (atBottom) {
-        activeSlug = elements[elements.length - 1].id
-        return
+    return observeActiveHeading(
+      items.map((item) => item.slug),
+      (slug) => {
+        activeSlug = slug
       }
-
-      const threshold = 136
-      let current = elements[0].id
-      for (const el of elements) {
-        if (el.getBoundingClientRect().top <= threshold) {
-          current = el.id
-        } else {
-          break
-        }
-      }
-      activeSlug = current
-    }
-
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true
-        requestAnimationFrame(updateActive)
-      }
-    }
-
-    updateActive()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
-
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-    }
+    )
   })
 </script>
 

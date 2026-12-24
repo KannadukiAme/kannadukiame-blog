@@ -8,6 +8,7 @@ import BackToTop from '@components/BackToTop.astro'
 import PrevButton from '@components/PrevButton.astro'
 import NextButton from '@components/NextButton.astro'
 import TableOfContents from '@components/TableOfContents.svelte'
+import MobileToc from '@components/MobileToc.svelte'
 import { format } from 'date-fns'
 
 export async function getStaticPaths() {
@@ -65,7 +66,7 @@ const hasToc = tocHeadings.length > 0
 const formattedDate = format(blog.data.pubDate, 'yyyy.MM.dd')
 ---
 
-<Layout title={`${blog.data.title} | ${siteConfig.title}`}>
+<Layout title={`${blog.data.title} | ${siteConfig.title}`} headings={tocHeadings}>
   <div
     class:list={[
       'mx-auto px-4 sm:px-6 pt-8 pb-24',
@@ -164,6 +165,12 @@ const formattedDate = format(blog.data.pubDate, 'yyyy.MM.dd')
       }
     </div>
 
-    <BackToTop />
+    <div
+      class="fixed right-4 bottom-4 sm:right-6 sm:bottom-6 z-40 flex flex-col items-end gap-2"
+      data-pagefind-ignore
+    >
+      {hasToc && <MobileToc client:load headings={tocHeadings} />}
+      <BackToTop inline />
+    </div>
   </div>
 </Layout>

@@ -27,6 +27,18 @@
     }
     isDarkMode = saved
     document.documentElement.dataset.mode = saved ? 'dark' : 'light'
+
+    const onThemeToggle = (e: Event) => {
+      const detail = (e as CustomEvent<{ dark?: boolean }>).detail
+      if (typeof detail?.dark === 'boolean') {
+        isDarkMode = detail.dark
+      }
+    }
+
+    window.addEventListener('theme:toggle', onThemeToggle)
+    return () => {
+      window.removeEventListener('theme:toggle', onThemeToggle)
+    }
   })
 </script>
 

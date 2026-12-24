@@ -41,8 +41,10 @@
     }
 
     window.addEventListener('autumn-rain:state', onState)
+    window.addEventListener('autumn-rain:toggle', onState)
     return () => {
       window.removeEventListener('autumn-rain:state', onState)
+      window.removeEventListener('autumn-rain:toggle', onState)
     }
   })
 </script>

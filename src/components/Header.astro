@@ -1,14 +1,17 @@
 ---
 import siteConfig from '@utils/config'
+import type { HeadingItem } from '@utils/toc-spy'
 import DarkMode from './DarkMode.svelte'
+import MobileMenu from './MobileMenu.svelte'
 import RainToggle from './RainToggle.svelte'
 import SearchButton from './SearchButton.astro'
 
 type Props = {
   pathname: string
+  headings?: HeadingItem[]
 }
 
-const { pathname } = Astro.props
+const { pathname, headings = [] } = Astro.props
 
 const normalizePath = (path: string) =>
   path === '/' ? '/' : path.replace(/\/+$/, '')
@@ -55,10 +58,10 @@ const isActiveLink = (href: string, currentPath: string) => {
       </a>
     </div>
 
-    <div class="flex items-center gap-3 sm:gap-5">
-      <SearchButton />
+    <div class="hidden md:flex items-center gap-5">
+      <SearchButton mode="button" />
 
-      <nav class="flex items-center gap-4 sm:gap-6" aria-label="主导航">
+      <nav class="flex items-center gap-6" aria-label="主导航">
         {
           siteConfig.nav.map((item) => {
             const isActive = isActiveLink(item.href, pathname)
@@ -87,11 +90,15 @@ const isActiveLink = (href: string, currentPath: string) => {
       </nav>
 
       <div
-        class="flex items-center gap-1.5 pl-3 sm:pl-4 border-l border-line"
+        class="flex items-center gap-1.5 pl-4 border-l border-line"
       >
         <RainToggle client:only="svelte" />
         <DarkMode client:only="svelte" />
       </div>
     </div>
+
+    <MobileMenu client:load pathname={pathname} headings={headings} />
   </div>
 </header>
+
+<SearchButton mode="modal" />

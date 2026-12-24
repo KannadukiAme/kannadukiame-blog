@@ -1,113 +1,126 @@
 ---
 import Pagefind from 'astro-pagefind/components/Search.astro'
+
+interface Props {
+  mode?: 'all' | 'button' | 'modal'
+}
+
+const { mode = 'all' } = Astro.props
+const showButton = mode === 'all' || mode === 'button'
+const showModal = mode === 'all' || mode === 'modal'
 ---
 
-<button
-  id="search-open"
-  type="button"
-  aria-label="搜索文章"
-  class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 text-sm text-ink-muted bg-surface border border-line hover:border-accent hover:text-ink rounded cursor-pointer transition-colors"
->
-  <span class="w-4 h-4 icon-[material-symbols--search]"></span>
-  <span class="hidden sm:inline">搜索</span>
-  <kbd
-    class="hidden md:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded-sm bg-subtle text-ink-muted border border-line"
-  >
-    ⌘K
-  </kbd>
-</button>
-
-<div
-  id="search-modal"
-  class="fixed inset-0 z-50 hidden bg-black/45"
->
-  <div class="absolute inset-0" data-close></div>
-  <div
-    class="relative mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-2xl rounded border border-line bg-surface px-5 py-4"
-  >
-    <div class="flex items-center justify-between pb-3 mb-3 border-b border-line">
-      <span class="text-xs tracking-[0.14em] text-ink-muted font-bold">
-        站内检索 · 寻觅故事
-      </span>
-      <button
-        type="button"
-        data-close
-        aria-label="关闭搜索"
-        class="text-xs font-mono px-1.5 py-0.5 rounded-sm border border-line text-ink-muted hover:text-accent hover:border-accent cursor-pointer transition-colors"
+{
+  showButton && (
+    <button
+      id="search-open"
+      type="button"
+      aria-label="搜索文章"
+      class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 text-sm text-ink-muted bg-surface border border-line hover:border-accent hover:text-ink rounded cursor-pointer transition-colors"
+    >
+      <span class="w-4 h-4 icon-[material-symbols--search]"></span>
+      <span class="hidden sm:inline">搜索</span>
+      <kbd
+        class="hidden md:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded-sm bg-subtle text-ink-muted border border-line"
       >
-        ESC
-      </button>
+        ⌘K
+      </kbd>
+    </button>
+  )
+}
+
+{
+  showModal && (
+    <div
+      id="search-modal"
+      class="fixed inset-0 z-[60] hidden bg-black/45"
+      data-pagefind-ignore
+    >
+      <div class="absolute inset-0" data-close></div>
+      <div
+        class="relative mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-2xl rounded border border-line bg-surface px-5 py-4"
+      >
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-line">
+          <span class="text-xs tracking-[0.14em] text-ink-muted font-bold">
+            站内检索 · 寻觅故事
+          </span>
+          <button
+            type="button"
+            data-close
+            aria-label="关闭搜索"
+            class="text-xs font-mono px-1.5 py-0.5 rounded-sm border border-line text-ink-muted hover:text-accent hover:border-accent cursor-pointer transition-colors"
+          >
+            ESC
+          </button>
+        </div>
+        <Pagefind
+          instance="search"
+          className="pagefind-ui w-full"
+          searchboxOptions={{ 'show-images': true }}
+        />
+      </div>
     </div>
-    <Pagefind
-      instance="search"
-      className="pagefind-ui w-full"
-      searchboxOptions={{ 'show-images': true }}
-    />
-  </div>
-</div>
+  )
+}
 
 <script>
-  let keydownBound = false
+  let globalEventsBound = false
+
+  function openSearchModal() {
+    const modal = document.getElementById('search-modal')
+    if (!modal) return
+    modal.classList.remove('hidden')
+    document.body.classList.add('overflow-hidden')
+    requestAnimationFrame(() => {
+      const input = modal.querySelector<HTMLInputElement>(
+        '.pagefind-ui__search-input, input[type="search"], input[type="text"]'
+      )
+      if (input) {
+        input.focus()
+        input.select()
+      }
+    })
+  }
+
+  function closeSearchModal() {
+    const modal = document.getElementById('search-modal')
+    if (!modal || modal.classList.contains('hidden')) return
+    modal.classList.add('hidden')
+    document.body.classList.remove('overflow-hidden')
+  }
 
   document.addEventListener('astro:page-load', () => {
     const modal = document.getElementById('search-modal')
     const openBtn = document.getElementById('search-open')
-    if (!modal) return
 
-    function openModal() {
-      modal!.classList.remove('hidden')
-      document.body.classList.add('overflow-hidden')
-      requestAnimationFrame(() => {
-        const input = modal!.querySelector<HTMLInputElement>(
-          '.pagefind-ui__search-input, input[type="search"], input[type="text"]'
-        )
-        if (input) {
-          input.focus()
-          input.select()
-        }
-      })
-    }
+    openBtn?.addEventListener('click', openSearchModal)
 
-    function closeModal() {
-      modal!.classList.add('hidden')
-      document.body.classList.remove('overflow-hidden')
-    }
-
-    openBtn?.addEventListener('click', openModal)
-
-    modal.addEventListener('click', (e) => {
+    modal?.addEventListener('click', (e) => {
       if (
         e.target instanceof HTMLElement &&
         e.target.closest('[data-close]')
       ) {
-        closeModal()
+        closeSearchModal()
       }
     })
 
-    if (!keydownBound) {
-      keydownBound = true
+    if (!globalEventsBound) {
+      globalEventsBound = true
+
+      window.addEventListener('search:open', openSearchModal)
+      document.addEventListener('astro:before-preparation', closeSearchModal)
+
       document.addEventListener('keydown', (e) => {
         const currentModal = document.getElementById('search-modal')
         if (!currentModal) return
         if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
           e.preventDefault()
-          currentModal.classList.remove('hidden')
-          document.body.classList.add('overflow-hidden')
-          requestAnimationFrame(() => {
-            const input = currentModal.querySelector<HTMLInputElement>(
-              '.pagefind-ui__search-input, input[type="search"], input[type="text"]'
-            )
-            if (input) {
-              input.focus()
-              input.select()
-            }
-          })
+          openSearchModal()
         } else if (
           e.key === 'Escape' &&
           !currentModal.classList.contains('hidden')
         ) {
-          currentModal.classList.add('hidden')
-          document.body.classList.remove('overflow-hidden')
+          closeSearchModal()
         }
       })
     }
