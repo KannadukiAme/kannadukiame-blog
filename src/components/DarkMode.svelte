@@ -11,6 +11,11 @@
       // Ignore storage errors
     }
     document.documentElement.dataset.mode = isDarkMode ? 'dark' : 'light'
+    window.dispatchEvent(
+      new CustomEvent('theme:toggle', {
+        detail: { dark: isDarkMode, userAction: true }
+      })
+    )
   }
 
   onMount(() => {
