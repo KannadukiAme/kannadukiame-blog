@@ -12,8 +12,12 @@
     getMotionLabel,
     isLive2DModelId,
     type Live2DLocale,
-    type Live2DModelId
+    type Live2DModelId,
+    type Live2DSpeechEntry,
+    type Live2DSpeechLine,
+    type Live2DVoiceClip
   } from '@i18n/live2d'
+  import { Live2DVoiceController } from '@utils/live2d-voice'
 
   interface Props {
     locale?: Live2DLocale
@@ -26,14 +30,16 @@
     key: string
   }
 
-  type PanelTab = 'expressions' | 'motions' | 'outfits'
+  type PanelTab = 'expressions' | 'motions' | 'outfits' | 'voices'
   type TransformPhase = 'idle' | 'entering' | 'loading' | 'revealing'
 
   const OPENED_STORAGE_KEY = 'live2d-opened'
   const MODEL_STORAGE_KEY = 'live2d-model'
+  const VOICE_ENABLED_STORAGE_KEY = 'live2d-voice-enabled'
   const GREETED_SESSION_KEY = 'live2d-greeted'
   const IDLE_DESTROY_DELAY_MS = 30_000
   const BUBBLE_DURATION_MS = 4_500
+  const SPEECH_AFTER_VOICE_PAD_MS = 900
   const TAP_SETTLE_DELAY_MS = 380
   const TAP_COMBO_THRESHOLD = 4
   const TAP_COMBO_COOLDOWN_MS = 10_000
@@ -57,6 +63,7 @@
   let canvas: HTMLCanvasElement
   let controlsEl: HTMLDivElement | undefined
   let l2d: L2D | null = null
+  let voiceController: Live2DVoiceController | null = null
 
   let isOpened = $state(false)
   let isReady = $state(false)
@@ -71,15 +78,20 @@
   let activeExpression = $state<string | null>(null)
   let activeMotionKey = $state<string | null>(null)
   let speechText = $state<string | null>(null)
+  let isVoiceEnabled = $state(true)
+  let activeVoiceId = $state<string | null>(null)
 
   let destroyed = false
   let loadSeq = 0
+  let speechSeq = 0
   let inFlightLoad: Promise<void> | null = null
   let destroyTimer: ReturnType<typeof setTimeout> | undefined
   let speechTimer: ReturnType<typeof setTimeout> | undefined
   let tapSettleTimer: ReturnType<typeof setTimeout> | undefined
   let transformTimer: ReturnType<typeof setTimeout> | undefined
   let lastLineIndexByPool: Record<string, number> = {}
+  let lipSyncMin = 0
+  let lipSyncMax = 1
   let tapBurstCount = 0
   let tapBurstArea: 'head' | 'body' | null = null
   let lastComboAt = 0
@@ -91,6 +103,9 @@
   let toggleCopy = $derived(
     isOpened ? messages.toggle.hide : messages.toggle.show
   )
+  let voiceToggleCopy = $derived(
+    isVoiceEnabled ? messages.toolbar.voiceOn : messages.toolbar.voiceOff
+  )
   let panelToggleCopy = $derived(
     isPanelOpen ? messages.toolbar.panelClose : messages.toolbar.panelOpen
   )
@@ -99,17 +114,141 @@
     isVisible ? 'translate-y-0' : 'translate-y-full'
   )
 
-  function showSpeech(text: string) {
-    if (!isOpened) return
-    speechText = text
-    clearTimeout(speechTimer)
-    speechTimer = setTimeout(() => {
-      speechText = null
-      speechTimer = undefined
-    }, BUBBLE_DURATION_MS)
+  function applyLipSync(openY: number | null) {
+    if (!l2d || !isReady) return
+    if (openY === null) {
+      l2d.setParams({})
+      return
+    }
+    const clamped = Math.max(0, Math.min(1, openY))
+    const value = lipSyncMin + clamped * (lipSyncMax - lipSyncMin)
+    l2d.setParams({ ParamMouthOpenY: value })
   }
 
-  function showRandomLine(poolKey: string, lines: readonly string[]) {
+  function stopVoice() {
+    voiceController?.stop()
+    activeVoiceId = null
+    applyLipSync(null)
+  }
+
+  function setVoiceEnabled(enabled: boolean) {
+    isVoiceEnabled = enabled
+    voiceController?.setMuted(!enabled)
+    if (!enabled) {
+      activeVoiceId = null
+      applyLipSync(null)
+    }
+    try {
+      localStorage.setItem(VOICE_ENABLED_STORAGE_KEY, String(enabled))
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function toggleVoice() {
+    setVoiceEnabled(!isVoiceEnabled)
+  }
+
+  function scheduleSpeechHide(durationMs: number, seq: number) {
+    clearTimeout(speechTimer)
+    speechTimer = setTimeout(() => {
+      if (seq !== speechSeq) return
+      speechText = null
+      speechTimer = undefined
+    }, durationMs)
+  }
+
+  function showSpeech(
+    entry: Live2DSpeechEntry,
+    options?: { allowAudio?: boolean; forceAudio?: boolean }
+  ) {
+    if (!isOpened) return
+    const line: Live2DSpeechLine =
+      typeof entry === 'string' ? { id: '', text: entry } : entry
+    const seq = ++speechSeq
+
+    stopVoice()
+    speechText = line.text
+    scheduleSpeechHide(BUBBLE_DURATION_MS, seq)
+
+    if (line.expression && isReady) {
+      const codes =
+        typeof line.expression === 'string'
+          ? [line.expression]
+          : line.expression
+      const expr = findExpressionByCodes(codes)
+      if (expr) applyExpression(expr)
+    }
+
+    if (line.motion && isReady) {
+      const codes =
+        typeof line.motion === 'string' ? [line.motion] : line.motion
+      const motion = findMotionByCodes(codes)
+      if (motion) applyMotion(motion, 3)
+    }
+
+    const canPlayAudio = Boolean(
+      line.audio &&
+        voiceController &&
+        options?.allowAudio !== false &&
+        (options?.forceAudio || isVoiceEnabled)
+    )
+    if (!canPlayAudio || !line.audio || !voiceController) return
+
+    if (options?.forceAudio && !isVoiceEnabled) {
+      setVoiceEnabled(true)
+    }
+
+    const clipId = line.id || line.audio
+    activeVoiceId = clipId
+
+    void voiceController
+      .play(line.audio, {
+        onStart: (durationMs) => {
+          if (seq !== speechSeq || destroyed) return
+          scheduleSpeechHide(
+            Math.max(BUBBLE_DURATION_MS, durationMs + SPEECH_AFTER_VOICE_PAD_MS),
+            seq
+          )
+        },
+        onLipSync: applyLipSync,
+        onEnd: () => {
+          if (seq === speechSeq && activeVoiceId === clipId) {
+            activeVoiceId = null
+          }
+        }
+      })
+      .then((started) => {
+        if (!started && seq === speechSeq && activeVoiceId === clipId) {
+          activeVoiceId = null
+        }
+      })
+  }
+
+  function playVoiceClip(clip: Live2DVoiceClip) {
+    if (!isOpened || !isReady || isSwitching) return
+    if (activeVoiceId === clip.id) {
+      stopVoice()
+      return
+    }
+    showSpeech(clip, { allowAudio: true, forceAudio: true })
+  }
+
+  function playRandomVoiceClip() {
+    const clips = messages.voices
+    if (clips.length === 0) return
+    const candidates =
+      clips.length > 1
+        ? clips.filter((clip) => clip.id !== activeVoiceId)
+        : clips
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)]
+    showSpeech(chosen, { allowAudio: true, forceAudio: true })
+  }
+
+  function showRandomLine(
+    poolKey: string,
+    lines: readonly Live2DSpeechEntry[]
+  ) {
     if (lines.length === 0) return
     const prev = lastLineIndexByPool[poolKey] ?? -1
     let idx = Math.floor(Math.random() * lines.length)
@@ -120,7 +259,7 @@
     showSpeech(lines[idx])
   }
 
-  function getTimeGreeting(): string {
+  function getTimeGreeting(): Live2DSpeechEntry {
     const hour = new Date().getHours()
     const { greetings } = messages.speech
     if (hour >= 5 && hour < 11) return greetings.morning
@@ -154,6 +293,14 @@
   function findExpressionByCodes(codes: readonly string[]): string | undefined {
     for (const code of codes) {
       const match = expressions.find((id) => id.includes(`_${code}`))
+      if (match) return match
+    }
+    return undefined
+  }
+
+  function findMotionByCodes(codes: readonly string[]): MotionItem | undefined {
+    for (const code of codes) {
+      const match = motions.find((item) => item.file.includes(`_${code}`))
       if (match) return match
     }
     return undefined
@@ -211,6 +358,11 @@
         key: `${group}:${index}`
       }))
     )
+    const mouthParam = l2d
+      .getParams()
+      .find((param) => param.id === 'ParamMouthOpenY')
+    lipSyncMin = mouthParam ? mouthParam.min : 0
+    lipSyncMax = mouthParam ? mouthParam.max : 1
     activeExpression = null
     activeMotionKey = null
   }
@@ -225,6 +377,7 @@
   function releaseModel() {
     clearTimeout(destroyTimer)
     destroyTimer = undefined
+    stopVoice()
     cancelPendingTap()
     clearTransformState()
     isPanelOpen = false
@@ -335,6 +488,7 @@
     const task = (async () => {
       try {
         if (useTransform) {
+          stopVoice()
           clearTransformState()
           clearTimeout(speechTimer)
           speechText = null
@@ -513,6 +667,7 @@
         }
       })
     } else {
+      stopVoice()
       cancelPendingTap()
       clearTransformState()
       isPanelOpen = false
@@ -541,6 +696,7 @@
 
   function handleContextLost(event: Event) {
     event.preventDefault()
+    stopVoice()
     isReady = false
   }
 
@@ -551,7 +707,11 @@
   }
 
   function handleVisibilityChange() {
-    if (!document.hidden && isOpened && !isReady && !inFlightLoad) {
+    if (document.hidden) {
+      stopVoice()
+      return
+    }
+    if (isOpened && !isReady && !inFlightLoad) {
       void loadModel(currentModelId)
     }
   }
@@ -587,17 +747,28 @@
   onMount(() => {
     let savedOpened: string | null = null
     let savedModel: string | null = null
+    let savedVoiceEnabled: string | null = null
     try {
       savedOpened = localStorage.getItem(OPENED_STORAGE_KEY)
       savedModel = localStorage.getItem(MODEL_STORAGE_KEY)
+      savedVoiceEnabled = localStorage.getItem(VOICE_ENABLED_STORAGE_KEY)
     } catch {
       savedOpened = null
       savedModel = null
+      savedVoiceEnabled = null
     }
 
     if (isLive2DModelId(savedModel)) {
       currentModelId = savedModel
     }
+
+    if (savedVoiceEnabled !== null) {
+      isVoiceEnabled = savedVoiceEnabled === 'true'
+    }
+
+    voiceController = new Live2DVoiceController({
+      muted: !isVoiceEnabled
+    })
 
     const isMobile =
       window.matchMedia('(max-width: 768px)').matches ||
@@ -628,7 +799,7 @@
           greeted = false
         }
         if (!greeted) {
-          showSpeech(getTimeGreeting())
+          showSpeech(getTimeGreeting(), { allowAudio: false })
         }
       })
     }
@@ -652,6 +823,9 @@
     clearTransformState()
     destroyTimer = undefined
     speechTimer = undefined
+    voiceController?.destroy()
+    voiceController = null
+    activeVoiceId = null
     l2d?.destroy()
     l2d = null
     isReady = false
@@ -671,19 +845,30 @@
       role="status"
       aria-live="polite"
       transition:fly={{ y: 4, duration: 180 }}
-      class="absolute left-6 -top-7 max-w-60 bg-surface border border-line border-l-2 border-l-accent px-3 py-2 rounded-sm text-xs leading-relaxed text-ink"
+      class="absolute left-6 bottom-[calc(100%-0.5rem)] max-w-68 bg-surface border border-line border-l-2 border-l-accent px-3 py-2 rounded-sm text-xs leading-relaxed text-ink"
     >
       <div class="flex items-start gap-1.5">
-        <svg
-          class="w-3 h-3 text-accent shrink-0 mt-0.5"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            d="M12 2.2l1.6 4.6 3.5-1.5-1.1 3.7 4.2.5-3.1 2.8 1.5 2.4-4.2-.6-.6 3.2-1.8-.3v4.8h-1.2V17l-1.8.3-.6-3.2-4.2.6 1.5-2.4L2.6 9.5l4.2-.5-1.1-3.7 3.5 1.5L10.8 2.2h1.2z"
-          />
-        </svg>
+        {#if activeVoiceId}
+          <span
+            class="voice-bars inline-flex items-end gap-0.5 h-3 shrink-0 mt-0.5 text-accent"
+            aria-hidden="true"
+          >
+            <span class="voice-bar"></span>
+            <span class="voice-bar"></span>
+            <span class="voice-bar"></span>
+          </span>
+        {:else}
+          <svg
+            class="w-3 h-3 text-accent shrink-0 mt-0.5"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 2.2l1.6 4.6 3.5-1.5-1.1 3.7 4.2.5-3.1 2.8 1.5 2.4-4.2-.6-.6 3.2-1.8-.3v4.8h-1.2V17l-1.8.3-.6-3.2-4.2.6 1.5-2.4L2.6 9.5l4.2-.5-1.1-3.7 3.5 1.5L10.8 2.2h1.2z"
+            />
+          </svg>
+        {/if}
         <span>{speechText}</span>
       </div>
     </div>
@@ -942,7 +1127,7 @@
     <div
       role="dialog"
       aria-label={messages.toolbar.panelOpen.ariaLabel}
-      class="absolute bottom-full left-0 mb-2 w-64 bg-surface border border-line rounded-sm p-2.5 text-xs text-ink"
+      class="absolute bottom-full left-0 mb-2 w-72 bg-surface border border-line rounded-sm p-2.5 text-xs text-ink"
     >
       <div class="flex items-center justify-between border-b border-line pb-1.5 mb-2">
         <div class="flex items-center gap-1" role="tablist">
@@ -988,6 +1173,20 @@
           >
             {messages.panel.tabs.outfits}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'voices'}
+            onclick={() => (activeTab = 'voices')}
+            class={[
+              'px-2 py-0.5 rounded-sm cursor-pointer transition-colors',
+              activeTab === 'voices'
+                ? 'bg-accent-soft text-accent font-medium'
+                : 'text-ink-soft hover:text-accent'
+            ]}
+          >
+            {messages.panel.tabs.voices}
+          </button>
         </div>
 
         {#if activeTab === 'expressions'}
@@ -1008,6 +1207,25 @@
           >
             {messages.panel.random}
           </button>
+        {:else if activeTab === 'voices'}
+          {#if activeVoiceId}
+            <button
+              type="button"
+              onclick={stopVoice}
+              class="px-1.5 py-0.5 text-[11px] text-accent hover:opacity-80 cursor-pointer transition-opacity"
+            >
+              {messages.panel.stop}
+            </button>
+          {:else}
+            <button
+              type="button"
+              disabled={isSwitching || messages.voices.length === 0}
+              onclick={playRandomVoiceClip}
+              class="px-1.5 py-0.5 text-[11px] text-ink-muted hover:text-accent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              {messages.panel.random}
+            </button>
+          {/if}
         {/if}
       </div>
 
@@ -1055,7 +1273,7 @@
         {:else}
           <p class="py-2 text-center text-ink-muted">{messages.panel.empty}</p>
         {/if}
-      {:else}
+      {:else if activeTab === 'outfits'}
         <div class="flex flex-col gap-1">
           {#each LIVE2D_MODELS as model (model.id)}
             {@const isActive = currentModelId === model.id}
@@ -1082,6 +1300,49 @@
             </button>
           {/each}
         </div>
+      {:else}
+        {#if messages.voices.length > 0}
+          <div class="flex flex-col gap-1 max-h-48 overflow-y-auto">
+            {#each messages.voices as clip (clip.id)}
+              {@const isPlaying = activeVoiceId === clip.id}
+              <button
+                type="button"
+                disabled={isSwitching}
+                onclick={() => playVoiceClip(clip)}
+                title={clip.subtitleJa ?? clip.text}
+                class={[
+                  'w-full px-2.5 py-1.5 rounded-sm border flex items-center justify-between gap-2 text-left cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+                  isPlaying
+                    ? 'border-accent-line bg-accent-soft text-accent'
+                    : 'border-line bg-page/50 text-ink-soft hover:border-accent hover:text-accent'
+                ]}
+              >
+                <span class="truncate">{clip.title}</span>
+                {#if isPlaying}
+                  <span
+                    class="voice-bars inline-flex items-end gap-0.5 h-3 shrink-0 text-accent"
+                    aria-hidden="true"
+                  >
+                    <span class="voice-bar"></span>
+                    <span class="voice-bar"></span>
+                    <span class="voice-bar"></span>
+                  </span>
+                {:else}
+                  <svg
+                    class="w-3 h-3 shrink-0 opacity-65"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 5.5v13l10.5-6.5L8 5.5Z" />
+                  </svg>
+                {/if}
+              </button>
+            {/each}
+          </div>
+        {:else}
+          <p class="py-2 text-center text-ink-muted">{messages.panel.empty}</p>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -1181,6 +1442,54 @@
           <path d="M8.5 4h7l4.5 3.5-2.5 3.5-2.5-1.5V20h-6V9.5L6.5 11 4 7.5 8.5 4Z" />
           <path d="M9.5 4a2.5 2.5 0 0 0 5 0" />
         </svg>
+      </button>
+
+      <button
+        type="button"
+        onclick={toggleVoice}
+        aria-label={voiceToggleCopy.ariaLabel}
+        aria-pressed={isVoiceEnabled}
+        title={voiceToggleCopy.title}
+        class={[
+          'p-1.5 cursor-pointer transition-colors',
+          activeVoiceId
+            ? 'bg-accent-soft text-accent'
+            : isVoiceEnabled
+              ? 'text-ink-soft hover:text-accent hover:bg-subtle'
+              : 'text-ink-muted hover:text-accent hover:bg-subtle'
+        ]}
+      >
+        {#if isVoiceEnabled}
+          <svg
+            class="w-3.5 h-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+        {:else}
+          <svg
+            class="w-3.5 h-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+            <path d="m16 9 5 6" />
+            <path d="m21 9-5 6" />
+          </svg>
+        {/if}
       </button>
 
       <button
@@ -1452,7 +1761,43 @@
     }
   }
 
+  .voice-bar {
+    width: 2px;
+    height: 100%;
+    border-radius: 1px;
+    background-color: currentColor;
+    transform-origin: bottom;
+    animation: voice-bar-bounce 640ms ease-in-out infinite;
+  }
+
+  .voice-bar:nth-child(1) {
+    animation-delay: 0ms;
+  }
+
+  .voice-bar:nth-child(2) {
+    animation-delay: 180ms;
+  }
+
+  .voice-bar:nth-child(3) {
+    animation-delay: 320ms;
+  }
+
+  @keyframes voice-bar-bounce {
+    0%,
+    100% {
+      transform: scaleY(0.3);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .voice-bar {
+      animation: none;
+      transform: scaleY(0.75);
+    }
+
     .live2d-canvas,
     .live2d-canvas.is-transform-hidden,
     .live2d-canvas.is-transform-revealing {
